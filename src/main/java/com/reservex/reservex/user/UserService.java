@@ -1,0 +1,39 @@
+package com.reservex.reservex.user;
+
+import com.reservex.reservex.model.UserEntity;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public List<UserDto> getAllUsers() {
+        return userRepository.findAll().stream()
+                .map(UserDto::fromEntity)
+                .toList();
+    }
+
+    public ResponseEntity<UserDto> block(UUID userId) {
+        return setEnabled(userId, false);
+    }
+
+    public ResponseEntity<UserDto> unBlock(UUID userId) {
+        return setEnabled(userId, true);
+    }
+
+    private ResponseEntity<UserDto> setEnabled(UUID userId, boolean enabled) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        user.setEnabled(enabled);
+        return ResponseEntity.ok(UserDto.fromEntity(userRepository.save(user)));
+    }
+}
