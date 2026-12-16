@@ -7,7 +7,6 @@ CREATE TABLE users
     last_name     VARCHAR(100) NOT NULL,
     role          VARCHAR(30)  NOT NULL DEFAULT 'CUSTOMER',
     enabled       BOOLEAN      NOT NULL DEFAULT TRUE,
-    refresh_token VARCHAR(255) NOT NULL UNIQUE,
     created_at    TIMESTAMPTZ  NOT NULL,
     updated_at    TIMESTAMPTZ  NOT NULL
 );
