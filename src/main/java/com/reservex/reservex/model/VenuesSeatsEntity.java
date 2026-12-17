@@ -28,6 +28,9 @@ public class VenuesSeatsEntity {
     @Id
     private UUID id;
 
+    @Column(name = "user_id")
+    private UUID userId;
+
     @Column(name = "venue_id", nullable = false)
     private UUID venueId;
 

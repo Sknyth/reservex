@@ -1,5 +1,9 @@
-package com.reservex.reservex.сatalog.venues;
+package com.reservex.reservex.catalog.venues;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,8 +30,8 @@ public class VenuesController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<VenuesDto> createVenue(@RequestBody Map<String, String> request,
-                                                  @AuthenticationPrincipal UUID organizerId) {
+    public ResponseEntity<VenuesDto> createVenue(@Valid @RequestBody CreateVenueRequest request,
+                                                 @AuthenticationPrincipal UUID organizerId) {
         if (organizerId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
@@ -35,9 +39,10 @@ public class VenuesController {
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<VenuesDto> changeVenue(@PathVariable("id") UUID id,
-                                                 @RequestBody Map<String, String> request,
-                                                 Authentication authentication) {
+    public ResponseEntity<VenuesDto> changeVenue(
+            @PathVariable("id") UUID id,
+            @RequestBody @NotEmpty Map<@Pattern(regexp = "name|address|city|country") String, @NotBlank String> request,
+            Authentication authentication) {
         return venuesService.changeVenue(id, request, authentication);
     }
 
@@ -46,4 +51,5 @@ public class VenuesController {
                                             Authentication authentication) {
         return venuesService.deleteVenue(id, authentication);
     }
+
 }

@@ -4,6 +4,7 @@ import com.reservex.reservex.security.JwtCookieFilter;
 import com.reservex.reservex.security.JwtService;
 import com.reservex.reservex.user.UserDto;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -17,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -34,28 +34,20 @@ public class AuthController {
 
     @PostMapping("/signUp")
     public ResponseEntity<UserDto> signUp(
-            @RequestBody Map<String, String> request,
+            @Valid @RequestBody SignUpRequest request,
             HttpServletResponse response
     ) {
-        String firstName = request.get("firstName");
-        String lastName = request.get("lastName");
-        String email = request.get("email");
-        String password = request.get("password");
-
-        var authResult = authService.createUser(firstName, lastName, email, password);
+        var authResult = authService.createUser(request.firstName(), request.lastName(), request.email(), request.password());
         setTokenCookies(response, authResult);
         return ResponseEntity.status(HttpStatus.CREATED).body(authResult.user());
     }
 
     @PostMapping("/signIn")
     public ResponseEntity<UserDto> signIn(
-            @RequestBody Map<String, String> request,
+            @Valid @RequestBody SignInRequest request,
             HttpServletResponse response
     ) {
-        String email = request.get("email");
-        String password = request.get("password");
-
-        var authResult = authService.signIn(email, password);
+        var authResult = authService.signIn(request.email(), request.password());
         setTokenCookies(response, authResult);
         return ResponseEntity.ok(authResult.user());
     }

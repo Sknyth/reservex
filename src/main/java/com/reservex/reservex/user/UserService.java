@@ -15,10 +15,11 @@ import java.util.UUID;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
     public List<UserDto> getAllUsers() {
         return userRepository.findAll().stream()
-                .map(UserDto::fromEntity)
+                .map(userMapper::toDto)
                 .toList();
     }
 
@@ -34,6 +35,6 @@ public class UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         user.setEnabled(enabled);
-        return ResponseEntity.ok(UserDto.fromEntity(userRepository.save(user)));
+        return ResponseEntity.ok(userMapper.toDto(userRepository.save(user)));
     }
 }

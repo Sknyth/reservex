@@ -4,6 +4,7 @@ import com.reservex.reservex.model.UserEntity;
 import com.reservex.reservex.security.JwtService;
 import com.reservex.reservex.user.EmailAddress;
 import com.reservex.reservex.user.UserDto;
+import com.reservex.reservex.user.UserMapper;
 import com.reservex.reservex.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,20 +25,17 @@ public class AuthService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
     public record AuthResponse(String accessToken, String refreshToken, UserDto user) {}
 
     public AuthResponse createUser(String firstName, String lastName, String email, String password) {
-        if (firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank() || email == null || email.isBlank() || password == null || password.isBlank()) {
-            throw new IllegalArgumentException("Fields cannot be empty");
-        }
-
-        email = EmailAddress.normalize(email);
+        email = normalizeEmail(email);
         firstName = firstName.trim();
         lastName = lastName.trim();
 
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalStateException("User with this email already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "User with this email already exists");
         }
 
         UserEntity user = new UserEntity();
@@ -50,15 +48,7 @@ public class AuthService {
     }
 
     public AuthResponse signIn(String email, String password) {
-        if (email == null || email.isBlank() || password == null || password.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email and password are required");
-        }
-
-        try {
-            email = EmailAddress.normalize(email);
-        } catch (IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid email");
-        }
+        email = normalizeEmail(email);
 
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw invalidCredentials();
@@ -89,11 +79,19 @@ public class AuthService {
         String refreshToken = jwtService.generateRefreshToken(user.getId());
         user.setRefreshToken(hashRefreshToken(refreshToken));
         UserEntity saved = userRepository.save(user);
-        return new AuthResponse(accessTokenFor(saved), refreshToken, UserDto.fromEntity(saved));
+        return new AuthResponse(accessTokenFor(saved), refreshToken, userMapper.toDto(saved));
     }
 
     private String accessTokenFor(UserEntity user) {
         return jwtService.generateToken(user.getId(), user.getRole().name(), user.getFirstName(), user.getLastName());
+    }
+
+    private static String normalizeEmail(String email) {
+        try {
+            return EmailAddress.normalize(email);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid email");
+        }
     }
 
     private static String hashRefreshToken(String token) {

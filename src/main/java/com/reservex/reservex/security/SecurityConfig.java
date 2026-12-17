@@ -24,6 +24,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/user/block", "/api/user/unBlock").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/venues/getAll").hasAnyRole("ORGANIZER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/venues/create").hasAnyRole("ORGANIZER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/venues/{id}/seats").hasAnyRole("ORGANIZER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/venues/{id}").hasAnyRole("ORGANIZER", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/venues/delete/{id}").hasAnyRole("ORGANIZER", "ADMIN")
                         .anyRequest().authenticated())

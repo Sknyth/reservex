@@ -1,4 +1,4 @@
-package com.reservex.reservex.сatalog.venues;
+package com.reservex.reservex.catalog.venues;
 
 import com.reservex.reservex.model.VenuesEntity;
 import org.springframework.data.jpa.repository.JpaRepository;

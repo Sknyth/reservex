@@ -1,4 +1,4 @@
-package com.reservex.reservex.сatalog.venues;
+package com.reservex.reservex.catalog.venues;
 
 import com.reservex.reservex.model.VenuesEntity;
 import lombok.RequiredArgsConstructor;
@@ -10,75 +10,49 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class VenuesService {
 
-    private static final Set<String> ALLOWED_FIELDS = Set.of("name", "address", "city", "country");
-
     private final VenuesRepository venuesRepository;
+    private final VenuesMapper venuesMapper;
 
     public List<VenuesDto> getAllVenues() {
-        return venuesRepository.findAll().stream().map(VenuesDto::fromEntity).toList();
+        return venuesRepository.findAll().stream().map(venuesMapper::toDto).toList();
     }
 
-    public ResponseEntity<VenuesDto> createVenue(Map<String, String> request, UUID organizerId) {
-        if (request == null || request.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field is required");
-        }
-        rejectUnknownFields(request);
-
+    public ResponseEntity<VenuesDto> createVenue(CreateVenueRequest request, UUID organizerId) {
         VenuesEntity venue = new VenuesEntity();
         venue.setId(UUID.randomUUID());
         venue.setOrganizerId(organizerId);
-        venue.setName(requiredField(request, "name"));
-        venue.setAddress(requiredField(request, "address"));
-        venue.setCity(requiredField(request, "city"));
-        venue.setCountry(requiredField(request, "country"));
+        venue.setName(request.name());
+        venue.setAddress(request.address());
+        venue.setCity(request.city());
+        venue.setCountry(request.country());
 
-        VenuesDto createdVenue = VenuesDto.fromEntity(venuesRepository.save(venue));
+        VenuesDto createdVenue = venuesMapper.toDto(venuesRepository.save(venue));
         return ResponseEntity.status(HttpStatus.CREATED).body(createdVenue);
     }
 
-    private static String requiredField(Map<String, String> request, String field) {
-        String value = request.get(field);
-        if (value == null || value.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " is required");
-        }
-        return value;
-    }
-
     public ResponseEntity<VenuesDto> changeVenue(UUID id, Map<String, String> request, Authentication authentication) {
-        if (request == null || request.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field is required");
-        }
-        rejectUnknownFields(request);
-
         VenuesEntity venue = findManageableVenue(id, authentication);
         if (request.containsKey("name")) {
-            venue.setName(requiredField(request, "name"));
+            venue.setName(request.get("name"));
         }
         if (request.containsKey("address")) {
-            venue.setAddress(requiredField(request, "address"));
+            venue.setAddress(request.get("address"));
         }
         if (request.containsKey("city")) {
-            venue.setCity(requiredField(request, "city"));
+            venue.setCity(request.get("city"));
         }
         if (request.containsKey("country")) {
-            venue.setCountry(requiredField(request, "country"));
+            venue.setCountry(request.get("country"));
         }
 
-        VenuesDto changedVenue = VenuesDto.fromEntity(venuesRepository.save(venue));
+        VenuesDto changedVenue = venuesMapper.toDto(venuesRepository.save(venue));
         return ResponseEntity.ok(changedVenue);
-    }
-
-    private static void rejectUnknownFields(Map<String, String> request) {
-        if (!ALLOWED_FIELDS.containsAll(request.keySet())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown field in request body");
-        }
     }
 
     public ResponseEntity<Void> deleteVenue(UUID id, Authentication authentication) {
@@ -87,7 +61,7 @@ public class VenuesService {
         return ResponseEntity.noContent().build();
     }
 
-    private VenuesEntity findManageableVenue(UUID id, Authentication authentication) {
+    public VenuesEntity findManageableVenue(UUID id, Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()
                 || !(authentication.getPrincipal() instanceof UUID userId)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -102,4 +76,5 @@ public class VenuesService {
         }
         return venue;
     }
+
 }
