@@ -4,7 +4,6 @@ import com.reservex.booking.application.ReservationService;
 import com.reservex.catalog.domain.EventEntity;
 import com.reservex.catalog.domain.EventStatus;
 import com.reservex.catalog.infrastructure.EventRepository;
-import com.reservex.catalog.infrastructure.EventSeatRepository;
 import com.reservex.shared.exception.ApplicationException;
 import com.reservex.shared.exception.ApplicationException.Reason;
 import jakarta.validation.Validator;
@@ -24,7 +23,7 @@ import java.util.UUID;
 public class EventService {
     private final EventRepository eventRepository;
     private final VenuesService venuesService;
-    private final EventSeatRepository eventSeatRepository;
+    private final EventSeatService eventSeatService;
     private final ReservationService reservationService;
     private final Validator validator;
 
@@ -68,12 +67,15 @@ public class EventService {
 
         if (!details.venueId().equals(event.getVenueId())) {
             venuesService.findManageableVenue(details.venueId(), authentication);
-            if (eventSeatRepository.existsByEventId(id)) {
+            if (eventSeatService.hasSeats(id)) {
                 throw new ApplicationException(Reason.CONFLICT, "Event already has seats");
             }
         }
-        if (!details.currency().equals(event.getCurrency()) && reservationService.hasReservationsForEvent(id)) {
-            throw new ApplicationException(Reason.CONFLICT, "Event already has reservations");
+        if (!details.currency().equals(event.getCurrency())) {
+            eventSeatService.lockEvent(id);
+            if (reservationService.hasReservationsForEvent(id)) {
+                throw new ApplicationException(Reason.CONFLICT, "Event already has reservations");
+            }
         }
 
         applyDetails(event, details);
